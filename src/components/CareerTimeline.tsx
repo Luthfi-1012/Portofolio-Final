@@ -155,9 +155,28 @@ export const CareerTimeline: React.FC<CareerTimelineProps> = ({
     <section
       id="career"
       ref={sectionRef}
-      className={`career-timeline-section ${className}`}
+      className={`career-timeline-section border-t border-stroke/40 ${className}`}
     >
       <div className="ct-container">
+        {/* ── Section Header ── */}
+        <div className="text-center max-w-2xl mx-auto mb-16 md:mb-24 px-4">
+          <div className="flex items-center justify-center gap-3 mb-4">
+            <div className="w-8 h-px bg-stroke" />
+            <span className="text-xs text-muted uppercase tracking-[0.3em] font-mono font-medium">
+              06 // EXPERIENCE
+            </span>
+            <div className="w-8 h-px bg-stroke" />
+          </div>
+
+          <h2 className="text-4xl md:text-5xl lg:text-6xl text-text-primary font-normal tracking-tight">
+            Journey &amp; <span className="font-heroSignature italic font-normal text-text-primary/95">milestones</span>
+          </h2>
+
+          <p className="text-sm md:text-base text-muted max-w-md mx-auto mt-3 font-normal leading-relaxed">
+            Academic foundations, organizational leadership, and industry-focused engineering sprints.
+          </p>
+        </div>
+
         {/* ── Timeline ── */}
         <div className="ct-timeline">
           {/* Center vertical line */}

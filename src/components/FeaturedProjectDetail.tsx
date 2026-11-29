@@ -10,9 +10,7 @@ import {
   CheckCircle2,
   AlertCircle,
   Lightbulb,
-  Sparkles,
-  Layers,
-  Code2
+  Sparkles
 } from 'lucide-react';
 import type { FeaturedProject } from '../data/portfolioData';
 import { FEATURED_PROJECTS } from '../data/portfolioData';
@@ -206,20 +204,6 @@ export const FeaturedProjectDetail: React.FC<FeaturedProjectDetailProps> = ({
     };
   }, [isOpen, project.id, lenis]);
 
-  // Keyboard navigation
-  useEffect(() => {
-    if (!isOpen) return;
-
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') handleClose();
-      if (e.key === 'ArrowLeft') prevSlide();
-      if (e.key === 'ArrowRight') nextSlide();
-    };
-
-    window.addEventListener('keydown', handleKey);
-    return () => window.removeEventListener('keydown', handleKey);
-  }, [isOpen, prevSlide, nextSlide]);
-
   const handleClose = useCallback(() => {
     if (isTransitioning) return;
     setIsTransitioning(true);
@@ -239,6 +223,20 @@ export const FeaturedProjectDetail: React.FC<FeaturedProjectDetailProps> = ({
       },
     });
   }, [isTransitioning, lenis, onClose]);
+
+  // Keyboard navigation
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') handleClose();
+      if (e.key === 'ArrowLeft') prevSlide();
+      if (e.key === 'ArrowRight') nextSlide();
+    };
+
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [isOpen, prevSlide, nextSlide, handleClose]);
 
   // Smooth Project Switching with Full Shutter Transition
   const handleSwitchProject = (target: FeaturedProject) => {

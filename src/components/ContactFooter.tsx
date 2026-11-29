@@ -5,17 +5,32 @@ import { ArrowUpRight } from 'lucide-react';
 const FOOTER_VIDEO_URL = "/cosmic-vortex.mp4";
 
 export const ContactFooter: React.FC = () => {
+  const footerRef = useRef<HTMLElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const marqueeRef = useRef<HTMLDivElement | null>(null);
 
-  // Ensure local background video autoplays reliably
+  // Play footer background video only when visible in viewport
   useEffect(() => {
     const video = videoRef.current;
-    if (!video) return;
+    const footer = footerRef.current;
+    if (!video || !footer) return;
 
     video.muted = true;
     video.volume = 0;
-    video.play().catch(() => {});
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          video.play().catch(() => {});
+        } else {
+          video.pause();
+        }
+      },
+      { threshold: 0.05 }
+    );
+
+    observer.observe(footer);
+    return () => observer.disconnect();
   }, []);
 
   // GSAP Marquee Animation
@@ -38,9 +53,9 @@ export const ContactFooter: React.FC = () => {
   const marqueeText = Array(10).fill("BUILDING THE FUTURE • ").join("");
 
   return (
-    <footer id="contact" className="relative bg-bg pt-16 md:pt-24 pb-8 md:pb-12 overflow-hidden border-t border-stroke/40">
+    <footer id="contact" ref={footerRef} className="relative bg-bg pt-16 md:pt-24 pb-8 md:pb-12 overflow-hidden border-t border-stroke/40">
       
-      {/* Flipped Local Background Video */}
+      {/* Flipped Local Background Video (anchored so full cosmic arc sits cleanly at bottom) */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         <video
           ref={videoRef}
@@ -50,11 +65,11 @@ export const ContactFooter: React.FC = () => {
           loop
           playsInline
           preload="metadata"
-          className="absolute top-1/2 left-1/2 min-w-full min-h-full object-cover -translate-x-1/2 -translate-y-1/2 scale-y-[-1] opacity-55 mix-blend-screen"
+          className="absolute inset-0 w-full h-full object-cover object-top scale-y-[-1] opacity-70 mix-blend-screen"
         />
-        {/* Heavier dark overlay & top fade */}
-        <div className="absolute inset-0 bg-black/55 backdrop-blur-[2px]" />
-        <div className="absolute top-0 left-0 right-0 h-32 bg-gradient-to-b from-[#0a0a0f] to-transparent" />
+        {/* Crisp dark overlay & smooth top fade (no blur so vortex stays sharp) */}
+        <div className="absolute inset-0 bg-gradient-to-b from-[#0a0a0f] via-black/45 to-black/25" />
+        <div className="absolute top-0 left-0 right-0 h-36 bg-gradient-to-b from-[#0a0a0f] to-transparent" />
       </div>
 
       <div className="relative z-10 max-w-[1200px] mx-auto px-6 md:px-10 lg:px-16 flex flex-col items-center">
@@ -76,12 +91,14 @@ export const ContactFooter: React.FC = () => {
           </p>
           <h2 className="text-4xl md:text-6xl lg:text-7xl text-text-primary font-normal tracking-tight mb-8">
             Have an idea? <br />
-            Let's <span className="font-semibold text-text-primary">build together.</span>
+            Let&apos;s <span className="font-heroSignature italic font-normal text-text-primary/95">build together.</span>
           </h2>
 
           {/* Email button with gradient hover border ring */}
           <a
             href="mailto:luthfipratama1012@gmail.com"
+            data-cursor="EMAIL"
+            data-magnetic
             className="group relative inline-flex items-center justify-center rounded-full p-[1.5px] transition-transform duration-300 hover:scale-105"
           >
             <span className="absolute inset-0 rounded-full accent-gradient opacity-0 group-hover:opacity-100 transition-opacity duration-300 blur-[2px]" />

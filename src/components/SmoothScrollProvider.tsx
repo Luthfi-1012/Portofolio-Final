@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { createContext, useContext, useLayoutEffect, useRef, useState } from 'react';
 import Lenis from 'lenis';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -38,15 +38,15 @@ export const SmoothScrollProvider: React.FC<SmoothScrollProviderProps> = ({ chil
       return;
     }
 
-    // 2. Initialize Lenis with calmer, more controlled scroll pacing
+    // 2. Initialize Lenis with responsive, silky-smooth pacing
     const lenis = new Lenis({
-      duration: 1.4, // weighted, smooth easing
+      duration: 1.05,
       easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       orientation: 'vertical',
       gestureOrientation: 'vertical',
       smoothWheel: true,
-      wheelMultiplier: 0.68, // reduced speed per wheel notch for a steady, relaxed scroll
-      touchMultiplier: 1.1,
+      wheelMultiplier: 0.9,
+      touchMultiplier: 1.2,
       infinite: false,
     });
 

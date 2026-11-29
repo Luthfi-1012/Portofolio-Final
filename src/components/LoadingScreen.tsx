@@ -1,24 +1,39 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useSmoothScroll } from './SmoothScrollProvider';
 
 interface LoadingScreenProps {
   onComplete: () => void;
+  onRevealStart?: () => void;
 }
 
 const WORDS = ["Design", "Create", "Inspire", "Elevate"];
 
-export const LoadingScreen: React.FC<LoadingScreenProps> = ({ onComplete }) => {
+export const LoadingScreen: React.FC<LoadingScreenProps> = ({ onComplete, onRevealStart }) => {
   const [count, setCount] = useState<number>(0);
   const [wordIndex, setWordIndex] = useState<number>(0);
   const [isSplitting, setIsSplitting] = useState<boolean>(false);
   const [contentFaded, setContentFaded] = useState<boolean>(false);
+  const { lenis } = useSmoothScroll();
+
+  // Lock scroll while preloader is covering the viewport
+  useEffect(() => {
+    document.body.style.overflow = 'hidden';
+    lenis?.stop();
+
+    return () => {
+      document.body.style.overflow = '';
+      lenis?.start();
+    };
+  }, [lenis]);
 
   // Counter using requestAnimationFrame with smooth acceleration
   useEffect(() => {
     const startTime = performance.now();
-    const duration = 2000; // Pacing for full 4-word cycle
+    const duration = 1850; // Crisp pacing for full 4-word cycle
 
     let animationFrameId: number;
+    const timers: number[] = [];
 
     const updateCounter = (currentTime: number) => {
       const elapsed = currentTime - startTime;
@@ -34,19 +49,22 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({ onComplete }) => {
       } else {
         setCount(100);
         // Step 1: Fade out center text & numbers
-        setTimeout(() => {
+        timers.push(window.setTimeout(() => {
           setContentFaded(true);
-        }, 150);
+        }, 120));
 
-        // Step 2: Trigger curtain split animation
-        setTimeout(() => {
+        // Step 2: Trigger curtain split animation + release Hero choreography
+        timers.push(window.setTimeout(() => {
           setIsSplitting(true);
-        }, 350);
+          document.body.style.overflow = '';
+          lenis?.start();
+          onRevealStart?.();
+        }, 300));
 
         // Step 3: Complete and unmount after curtain animation
-        setTimeout(() => {
+        timers.push(window.setTimeout(() => {
           onComplete();
-        }, 1200);
+        }, 1200));
       }
     };
 
@@ -56,8 +74,9 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({ onComplete }) => {
       if (animationFrameId) {
         cancelAnimationFrame(animationFrameId);
       }
+      timers.forEach((t) => clearTimeout(t));
     };
-  }, [onComplete]);
+  }, [onComplete, onRevealStart, lenis]);
 
   // Cycle words every 480ms (displays all 4 words: Design -> Create -> Inspire -> Elevate)
   useEffect(() => {
@@ -73,16 +92,19 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({ onComplete }) => {
   const curtainEase = [0.85, 0, 0.15, 1] as const;
 
   return (
-    <div className="fixed inset-0 z-[9999] pointer-events-none select-none overflow-hidden">
+    <div className={`fixed inset-0 z-[9999] select-none overflow-hidden ${isSplitting ? 'pointer-events-none' : 'pointer-events-auto'}`}>
       {/* ── LEFT CURTAIN PANEL ── */}
       <motion.div
         initial={{ x: '0%' }}
         animate={isSplitting ? { x: '-100%' } : { x: '0%' }}
-        transition={{ duration: 1.15, ease: curtainEase }}
-        className="absolute top-0 left-0 w-1/2 h-full bg-[#0a0a0a] border-r border-stroke/50 shadow-[20px_0_50px_rgba(0,0,0,0.9)] z-20 flex flex-col justify-between p-8 md:p-14 overflow-hidden"
+        transition={{ duration: 1.05, ease: curtainEase }}
+        className="absolute top-0 left-0 w-1/2 h-full bg-[#0a0a0f] border-r border-stroke/50 shadow-[20px_0_50px_rgba(0,0,0,0.9)] z-20 flex flex-col justify-between p-8 md:p-14 overflow-hidden"
       >
         {/* Subtle background gradient glow */}
-        <div className="absolute inset-0 bg-radial-gradient from-surface/20 to-transparent pointer-events-none" />
+        <div
+          className="absolute inset-0 pointer-events-none"
+          style={{ background: 'radial-gradient(circle at 100% 50%, rgba(137, 170, 204, 0.08), transparent 65%)' }}
+        />
 
         {/* Top Left Header */}
         <motion.div
@@ -99,7 +121,7 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({ onComplete }) => {
           transition={{ duration: 0.3 }}
           className="flex items-center gap-3"
         >
-          <span className="w-2 h-2 rounded-full bg-accent animate-pulse" />
+          <span className="w-2 h-2 rounded-full bg-[#89AACC] animate-pulse shadow-[0_0_8px_rgba(137,170,204,0.8)]" />
           <span className="text-[11px] text-muted tracking-widest uppercase font-mono">
             INITIALIZING
           </span>
@@ -110,9 +132,13 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({ onComplete }) => {
       <motion.div
         initial={{ x: '0%' }}
         animate={isSplitting ? { x: '100%' } : { x: '0%' }}
-        transition={{ duration: 1.15, ease: curtainEase }}
-        className="absolute top-0 right-0 w-1/2 h-full bg-[#0a0a0a] border-l border-stroke/50 shadow-[-20px_0_50px_rgba(0,0,0,0.9)] z-20 flex flex-col justify-between p-8 md:p-14 overflow-hidden"
+        transition={{ duration: 1.05, ease: curtainEase }}
+        className="absolute top-0 right-0 w-1/2 h-full bg-[#0a0a0f] border-l border-stroke/50 shadow-[-20px_0_50px_rgba(0,0,0,0.9)] z-20 flex flex-col justify-between p-8 md:p-14 overflow-hidden"
       >
+        <div
+          className="absolute inset-0 pointer-events-none"
+          style={{ background: 'radial-gradient(circle at 0% 50%, rgba(137, 170, 204, 0.08), transparent 65%)' }}
+        />
         {/* Top Right Label */}
         <motion.div
           animate={contentFaded ? { opacity: 0, y: -10 } : { opacity: 1, y: 0 }}

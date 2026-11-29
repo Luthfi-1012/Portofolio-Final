@@ -11,6 +11,7 @@ import { Explorations } from './components/Explorations';
 import { ContactFooter } from './components/ContactFooter';
 import { CareerTimeline } from './components/CareerTimeline';
 import { RippleGridCanvas } from './components/RippleGridCanvas';
+import { CustomCursor } from './components/CustomCursor';
 
 import { TechMarquee } from './components/TechMarquee';
 
@@ -66,27 +67,31 @@ const CAREER_MILESTONES = [
 
 export default function App() {
   const [isLoading, setIsLoading] = useState(true);
+  const [isHeroRevealed, setIsHeroRevealed] = useState(false);
 
   return (
     <SmoothScrollProvider>
-      <div className="min-h-screen bg-[#0a0a0f] text-text-primary font-body antialiased selection:bg-stroke selection:text-text-primary relative">
+      <div className="min-h-screen bg-[#0a0a0f] text-text-primary font-body antialiased selection:bg-[#89AACC]/25 selection:text-text-primary relative">
         {/* Global Interactive Ripple Grid Canvas Backdrop */}
         <RippleGridCanvas
-          spacing={26}
-          radius={220}
-          baseColor="rgba(175, 195, 255, 0.42)"
-          speed={0.0038}
-          amplitude={10}
+          spacing={34}
+          radius={200}
+          baseColor="rgba(175, 195, 255, 0.28)"
+          speed={0.0035}
+          amplitude={9}
           backgroundColor="#0a0a0f"
           globalTracking={true}
           className="fixed inset-0 z-0"
         />
 
+        {/* Contextual Awwwards Cursor & Magnetic CTA Engine */}
+        <CustomCursor />
+
         {/* Main Portfolio Layout */}
         <div className="relative z-10">
           <Navbar />
           <main>
-            <Hero />
+            <Hero isRevealed={isHeroRevealed} />
             <TechMarquee />
             <AboutSection {...ABOUT_DATA} />
             <SelectedWorks />
@@ -100,7 +105,13 @@ export default function App() {
 
         {/* Loading Screen Curtain Overlay */}
         {isLoading && (
-          <LoadingScreen onComplete={() => setIsLoading(false)} />
+          <LoadingScreen
+            onRevealStart={() => setIsHeroRevealed(true)}
+            onComplete={() => {
+              setIsHeroRevealed(true);
+              setIsLoading(false);
+            }}
+          />
         )}
       </div>
     </SmoothScrollProvider>

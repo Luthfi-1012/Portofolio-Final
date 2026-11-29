@@ -55,11 +55,28 @@ export const ScrollStackItem = forwardRef<HTMLDivElement, ScrollStackItemProps>(
     const totalSlides = mediaList.length;
     const currentMedia = mediaList[currentSlideIndex] || mediaList[0];
 
-    // Handle scroll lock and Lenis stop/start when modal is open
+    // Handle scroll lock, Lenis stop/start, and keyboard navigation when modal is open
     useEffect(() => {
       if (isModalOpen) {
         document.body.style.overflow = 'hidden';
         lenis?.stop();
+
+        const handleKey = (e: KeyboardEvent) => {
+          if (e.key === 'Escape') setIsModalOpen(false);
+          if (e.key === 'ArrowRight' && totalSlides > 1) {
+            setCurrentSlideIndex((prev) => (prev + 1) % totalSlides);
+          }
+          if (e.key === 'ArrowLeft' && totalSlides > 1) {
+            setCurrentSlideIndex((prev) => (prev - 1 + totalSlides) % totalSlides);
+          }
+        };
+
+        window.addEventListener('keydown', handleKey);
+        return () => {
+          window.removeEventListener('keydown', handleKey);
+          document.body.style.overflow = '';
+          lenis?.start();
+        };
       } else {
         document.body.style.overflow = '';
         lenis?.start();
@@ -69,7 +86,7 @@ export const ScrollStackItem = forwardRef<HTMLDivElement, ScrollStackItemProps>(
         document.body.style.overflow = '';
         lenis?.start();
       };
-    }, [isModalOpen, lenis]);
+    }, [isModalOpen, lenis, totalSlides]);
 
     const nextSlide = (e?: React.MouseEvent) => {
       if (e) e.stopPropagation();
@@ -106,6 +123,7 @@ export const ScrollStackItem = forwardRef<HTMLDivElement, ScrollStackItemProps>(
                 {/* Active Slide Display */}
                 <div 
                   onClick={() => setIsModalOpen(true)}
+                  data-cursor="INSPECT"
                   className="relative w-full h-64 sm:h-72 md:h-full cursor-pointer overflow-hidden"
                 >
                   {currentMedia.type === 'video' ? (

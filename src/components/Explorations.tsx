@@ -11,6 +11,7 @@ import {
 import { TECH_STACK_CATEGORIES } from '../data/portfolioData';
 import type { TechCategory } from '../data/portfolioData';
 import { CardShaderCanvas } from './CardShaderCanvas';
+import { useSmoothScroll } from './SmoothScrollProvider';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -125,12 +126,26 @@ const TechDetailModal: React.FC<{
 }> = ({ tech, onClose }) => {
   const overlayRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
+  const { lenis } = useSmoothScroll();
+
+  const handleClose = useCallback(() => {
+    const tl = gsap.timeline({
+      onComplete: () => {
+        document.body.style.overflow = '';
+        lenis?.start();
+        onClose();
+      },
+    });
+    tl.to(cardRef.current, { opacity: 0, y: 20, scale: 0.97, duration: 0.2, ease: 'power2.in' });
+    tl.to(overlayRef.current, { opacity: 0, duration: 0.18, ease: 'power2.in' }, '-=0.08');
+  }, [onClose, lenis]);
 
   useEffect(() => {
     if (!tech) return;
 
-    // Lock body scroll
+    // Lock body scroll & Lenis
     document.body.style.overflow = 'hidden';
+    lenis?.stop();
 
     const tl = gsap.timeline();
     tl.fromTo(overlayRef.current, { opacity: 0 }, { opacity: 1, duration: 0.25, ease: 'power2.out' });
@@ -148,17 +163,10 @@ const TechDetailModal: React.FC<{
 
     return () => {
       document.body.style.overflow = '';
+      lenis?.start();
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [tech]);
-
-  const handleClose = useCallback(() => {
-    const tl = gsap.timeline({
-      onComplete: onClose,
-    });
-    tl.to(cardRef.current, { opacity: 0, y: 20, scale: 0.97, duration: 0.2, ease: 'power2.in' });
-    tl.to(overlayRef.current, { opacity: 0, duration: 0.18, ease: 'power2.in' }, '-=0.08');
-  }, [onClose]);
+  }, [tech, handleClose, lenis]);
 
   if (!tech) return null;
 
@@ -337,15 +345,24 @@ export const Explorations: React.FC = () => {
     <section
       id="explorations"
       ref={sectionRef}
-      className="relative min-h-[220vh] md:min-h-[280vh] bg-bg border-t border-stroke/40"
+      className="relative min-h-[220vh] md:min-h-[280vh] bg-[#0a0a0f]/92 border-t border-stroke/40"
     >
       {/* Layer 1: CSS Sticky Center Title (Pinned throughout section scroll) */}
       <div className="sticky top-0 h-screen w-full flex flex-col items-center justify-center text-center px-6 pointer-events-none z-10">
         <div className="max-w-xl mx-auto pointer-events-auto">
+
+          {/* Eyebrow */}
+          <div className="flex items-center justify-center gap-3 mb-4">
+            <div className="w-8 h-px bg-stroke" />
+            <span className="text-xs text-muted uppercase tracking-[0.3em] font-mono font-medium">
+              04 // CAPABILITIES
+            </span>
+            <div className="w-8 h-px bg-stroke" />
+          </div>
           
           {/* Heading */}
           <h2 className="text-4xl sm:text-5xl md:text-7xl lg:text-8xl text-text-primary font-normal tracking-tight mb-4">
-            Tech & <span className="font-semibold text-text-primary">capabilities</span>
+            Tech &amp; <span className="font-heroSignature italic font-normal text-text-primary/95">capabilities</span>
           </h2>
 
           {/* Subtext */}
@@ -358,11 +375,13 @@ export const Explorations: React.FC = () => {
             href="https://github.com/Luthfi-1012"
             target="_blank"
             rel="noopener noreferrer"
+            data-cursor="GITHUB"
+            data-magnetic
             className="group relative inline-flex items-center gap-2 rounded-full p-[1.5px] transition-transform duration-300 hover:scale-105"
           >
             <span className="absolute inset-0 rounded-full accent-gradient opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
             <span className="relative inline-flex items-center gap-2 rounded-full border border-stroke bg-surface px-6 py-3 text-xs uppercase tracking-wider text-text-primary backdrop-blur-md transition-colors group-hover:border-transparent group-hover:bg-bg">
-              <FolderGit2 className="w-4 h-4 text-accent" />
+              <FolderGit2 className="w-4 h-4 text-[#89AACC]" />
               Explore GitHub Repos
               <ArrowUpRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
             </span>
@@ -380,6 +399,7 @@ export const Explorations: React.FC = () => {
             {col1Items.map((item: TechCategory, idx: number) => (
               <div
                 key={item.id}
+                data-cursor="INSPECT"
                 onMouseEnter={() => setHoveredCard(item.id)}
                 onMouseLeave={() => setHoveredCard(null)}
                 onClick={() => setSelectedTech(item)}
@@ -448,6 +468,7 @@ export const Explorations: React.FC = () => {
             {col2Items.map((item: TechCategory, idx: number) => (
               <div
                 key={item.id}
+                data-cursor="INSPECT"
                 onMouseEnter={() => setHoveredCard(item.id)}
                 onMouseLeave={() => setHoveredCard(null)}
                 onClick={() => setSelectedTech(item)}

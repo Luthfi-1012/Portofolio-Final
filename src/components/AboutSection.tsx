@@ -132,6 +132,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
           if (!el) return;
 
           const proxy = { value: 0 };
+          const hasDecimal = stat.value % 1 !== 0;
           gsap.to(proxy, {
             value: stat.value,
             duration: 1.5,
@@ -142,7 +143,9 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
               toggleActions: 'play none none none',
             },
             onUpdate() {
-              el.textContent = String(Math.round(proxy.value));
+              el.textContent = hasDecimal
+                ? proxy.value.toFixed(2)
+                : String(Math.round(proxy.value));
             },
           });
         });
@@ -209,12 +212,30 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
           {/* Right: Text Content */}
           <div className="md:col-span-7 lg:col-span-7 flex flex-col justify-center">
 
-            {/* Heading */}
+            {/* Eyebrow */}
+            <div className="flex items-center gap-3 mb-4">
+              <div className="w-8 h-px bg-stroke" />
+              <span className="text-xs text-muted uppercase tracking-[0.3em] font-mono font-medium">
+                01 // ABOUT
+              </span>
+            </div>
+
+            {/* Heading with Editorial Instrument Serif accent */}
             <h2
               ref={headingRef}
-              className="text-[2.6rem] md:text-[3rem] lg:text-[3.4rem] font-bold leading-[1.1] tracking-tight text-text-primary mb-8 md:mb-10 opacity-0"
+              className="text-[2.6rem] md:text-[3.1rem] lg:text-[3.6rem] font-normal leading-[1.08] tracking-tight text-text-primary mb-8 md:mb-10 opacity-0"
             >
-              {heading}
+              {heading.includes('\n') ? (
+                <>
+                  <span>{heading.split('\n')[0]}</span>
+                  <br />
+                  <span className="font-heroSignature italic font-normal text-text-primary/95">
+                    {heading.split('\n').slice(1).join(' ')}
+                  </span>
+                </>
+              ) : (
+                heading
+              )}
             </h2>
 
             {/* Paragraphs */}
@@ -246,7 +267,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
                     0
                   </span>
                   {stat.suffix && (
-                    <span className="text-[#89AACC] ml-0.5">{stat.suffix}</span>
+                    <span className="ml-0.5" style={{ color: accentColor }}>{stat.suffix}</span>
                   )}
                 </div>
                 <span className="text-[10px] sm:text-xs text-muted uppercase tracking-[0.2em] font-medium">

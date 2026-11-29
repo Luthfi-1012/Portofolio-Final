@@ -51,11 +51,10 @@ export const ScrollStack: React.FC = () => {
           if (innerEl && nextCardEl) {
             gsap.fromTo(
               innerEl,
-              { scale: 1, opacity: 1, filter: 'brightness(1)' },
+              { scale: 1, opacity: 1 },
               {
                 scale: 0.95,
-                opacity: 0.5,
-                filter: 'brightness(0.6)',
+                opacity: 0.55,
                 ease: 'power2.out',
                 scrollTrigger: {
                   trigger: nextCardEl,
@@ -83,12 +82,19 @@ export const ScrollStack: React.FC = () => {
       <div className="max-w-[1200px] w-full mx-auto px-6 md:px-10 lg:px-16">
         {/* Section Header */}
         <div ref={headerRef} className="mb-14 md:mb-20" style={{ opacity: 0 }}>
+          <div className="flex items-center gap-3 mb-4">
+            <div className="w-8 h-px bg-stroke" />
+            <span className="text-xs text-muted uppercase tracking-[0.3em] font-mono font-medium">
+              03 // SIDE PROJECTS
+            </span>
+          </div>
+
           <h2 className="text-4xl md:text-5xl lg:text-6xl text-text-primary font-normal tracking-tight">
-            Side <span className="font-semibold text-text-primary">projects</span>
+            Side <span className="font-heroSignature italic font-normal text-text-primary/95">projects</span>
           </h2>
           
           <p className="text-sm md:text-base text-muted max-w-lg mt-3 font-normal leading-relaxed">
-            Passion projects & experiments built outside of client work — where curiosity meets code and visual craft.
+            Passion projects &amp; experiments built outside of client work — where curiosity meets code and visual craft.
           </p>
         </div>
 

@@ -1,4 +1,4 @@
-import React, { useLayoutEffect, useRef, useState, useCallback, useEffect } from 'react';
+import React, { useLayoutEffect, useRef, useState, useCallback } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowUpRight } from 'lucide-react';
@@ -15,6 +15,8 @@ export const SelectedWorks: React.FC = () => {
   const trackRef = useRef<HTMLDivElement | null>(null);
   const cardsRef = useRef<(HTMLDivElement | null)[]>([]);
   const mobileCardsRef = useRef<(HTMLDivElement | null)[]>([]);
+  const progressBarRef = useRef<HTMLDivElement | null>(null);
+  const activeCountRef = useRef<HTMLSpanElement | null>(null);
 
   const [selectedProject, setSelectedProject] = useState<FeaturedProject | null>(null);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
@@ -59,6 +61,18 @@ export const SelectedWorks: React.FC = () => {
             pin: true,
             anticipatePin: 1,
             invalidateOnRefresh: true,
+            onUpdate: (self) => {
+              if (progressBarRef.current) {
+                progressBarRef.current.style.transform = `scaleX(${Math.max(0.06, self.progress)})`;
+              }
+              if (activeCountRef.current) {
+                const activeIdx = Math.min(
+                  totalProjects,
+                  Math.max(1, Math.round(self.progress * (totalProjects - 1)) + 1)
+                );
+                activeCountRef.current.textContent = String(activeIdx).padStart(2, '0');
+              }
+            },
           },
         });
 
@@ -161,7 +175,7 @@ export const SelectedWorks: React.FC = () => {
       <section
         id="work"
         ref={sectionRef}
-        className="relative z-10 bg-[#0a0a0f] border-t border-stroke/40 overflow-hidden lg:h-screen lg:flex lg:items-center py-16 lg:py-0"
+        className="relative z-10 bg-[#0a0a0f]/92 border-t border-stroke/40 overflow-hidden lg:h-screen lg:flex lg:items-center py-16 lg:py-0"
       >
         {/* ── DESKTOP LAYOUT (1024px+): TRIONN-Style Horizontal Scroll ── */}
         <div className="hidden lg:flex w-full h-full items-center relative">
@@ -175,15 +189,15 @@ export const SelectedWorks: React.FC = () => {
               {/* Eyebrow */}
               <div className="flex items-center gap-3 mb-4">
                 <div className="w-8 h-px bg-stroke" />
-                <span className="text-xs text-muted uppercase tracking-[0.3em] font-medium">
-                  Selected Work
+                <span className="text-xs text-muted uppercase tracking-[0.3em] font-mono font-medium">
+                  02 // SELECTED WORK
                 </span>
               </div>
 
               {/* Heading */}
-              <h2 className="text-4xl xl:text-5xl 2xl:text-6xl text-text-primary font-normal tracking-tight leading-[1.08] mb-6">
+              <h2 className="text-4xl xl:text-5xl 2xl:text-6xl text-text-primary font-normal tracking-tight leading-[1.06] mb-6">
                 Selected work <br />
-                <span className="font-semibold text-text-primary">& explorations</span>
+                <span className="font-heroSignature italic font-normal text-text-primary/95">&amp; explorations</span>
               </h2>
 
               {/* Subtitle */}
@@ -192,14 +206,33 @@ export const SelectedWorks: React.FC = () => {
               </p>
             </div>
 
-            {/* Bottom CTA */}
-            <div>
+            {/* Bottom Progress & CTA */}
+            <div className="flex flex-col gap-6">
+              {/* Live Horizontal Scrub Progress */}
+              <div className="max-w-[240px]">
+                <div className="flex items-center justify-between text-[11px] font-mono tracking-widest text-muted mb-2">
+                  <span>
+                    <span ref={activeCountRef} className="text-text-primary font-semibold">01</span>
+                    {' / '}
+                    {String(totalProjects).padStart(2, '0')}
+                  </span>
+                  <span className="uppercase text-[10px] tracking-[0.2em] text-muted/70">SCROLL DECK</span>
+                </div>
+                <div className="w-full h-[2px] bg-white/10 rounded-full overflow-hidden">
+                  <div
+                    ref={progressBarRef}
+                    className="h-full w-full accent-gradient origin-left"
+                    style={{ transform: 'scaleX(0.08)' }}
+                  />
+                </div>
+              </div>
+
               <a
                 href="#explorations"
                 className="group inline-flex items-center gap-2 text-xs uppercase tracking-widest text-text-primary hover:text-white transition-colors"
               >
                 <span className="border-b border-white/20 pb-0.5 group-hover:border-white transition-colors">
-                  View all projects
+                  View all capabilities
                 </span>
                 <ArrowUpRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1 group-hover:-translate-y-1" />
               </a>
@@ -219,10 +252,11 @@ export const SelectedWorks: React.FC = () => {
                 <div
                   key={project.id}
                   ref={(el) => { cardsRef.current[index] = el; }}
+                  data-cursor="EXPLORE"
                   className="sw-card w-[50vw] min-w-[520px] max-w-[680px] flex-shrink-0 group/card cursor-pointer"
                   onClick={() => handleViewProject(project)}
                 >
-                  <div className="rounded-3xl border border-white/[0.08] bg-[#0e0e14]/90 backdrop-blur-md p-6 xl:p-7 transition-all duration-500 hover:border-white/[0.18] hover:bg-[#12121a]/95 hover:shadow-2xl hover:shadow-black/70">
+                  <div className="rounded-3xl border border-white/[0.08] bg-[#0e0e14]/90 backdrop-blur-md p-6 xl:p-7 transition-all duration-500 hover:border-[#89AACC]/30 hover:bg-[#12121a]/95 hover:shadow-2xl hover:shadow-black/70">
                     {/* Project Image */}
                     <div className={`relative aspect-[16/10] rounded-2xl overflow-hidden mb-6 ${
                       project.category.toLowerCase().includes('mobile')
@@ -232,7 +266,7 @@ export const SelectedWorks: React.FC = () => {
                       <img
                         src={project.image}
                         alt={project.title}
-                        className={`transition-opacity duration-500 group-hover/card:opacity-90 ${
+                        className={`transition-transform duration-700 ease-out group-hover/card:scale-[1.04] ${
                           project.category.toLowerCase().includes('mobile')
                             ? 'max-h-full w-auto object-contain rounded-2xl drop-shadow-[0_15px_35px_rgba(0,0,0,0.85)]'
                             : 'w-full h-full object-cover'

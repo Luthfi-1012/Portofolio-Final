@@ -183,6 +183,11 @@ export const CardShaderCanvas: React.FC<CardShaderCanvasProps> = ({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const mouseRef = useRef<{ x: number; y: number }>({ x: 0.7, y: 0.5 });
   const isVisibleRef = useRef<boolean>(true);
+  const isHoveredRef = useRef<boolean>(isHovered);
+
+  useEffect(() => {
+    isHoveredRef.current = isHovered;
+  }, [isHovered]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -259,9 +264,10 @@ export const CardShaderCanvas: React.FC<CardShaderCanvasProps> = ({
 
     const resizeCanvas = () => {
       const rect = canvas.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-      const width = Math.floor(rect.width * dpr);
-      const height = Math.floor(rect.height * dpr);
+      // Lower internal DPR for soft abstract shader: looks naturally smooth and cuts GPU fill-rate by ~4x
+      const dpr = Math.min(window.devicePixelRatio || 1, 0.75);
+      const width = Math.max(1, Math.floor(rect.width * dpr));
+      const height = Math.max(1, Math.floor(rect.height * dpr));
 
       if (canvas.width !== width || canvas.height !== height) {
         canvas.width = width;
@@ -274,9 +280,55 @@ export const CardShaderCanvas: React.FC<CardShaderCanvasProps> = ({
     const resizeObserver = new ResizeObserver(resizeCanvas);
     resizeObserver.observe(canvas);
 
-    const intersectionObserver = new IntersectionObserver(([entry]) => {
-      isVisibleRef.current = entry.isIntersecting;
-    });
+    let animationId: number | null = null;
+    let currentIntensity = isHoveredRef.current ? 1.2 : 1.0;
+    const startTime = performance.now();
+    let lastFrameTime = 0;
+
+    const render = (now: number) => {
+      if (!isVisibleRef.current) {
+        animationId = null;
+        return;
+      }
+
+      // Cap abstract shader to ~30fps to keep main scroll at silky 60fps
+      if (now - lastFrameTime >= 32) {
+        lastFrameTime = now;
+        const elapsed = (now - startTime) * 0.001;
+        const targetIntensity = isHoveredRef.current ? 1.25 : 0.95;
+        currentIntensity += (targetIntensity - currentIntensity) * 0.1;
+
+        gl.uniform2f(uResolution, canvas.width, canvas.height);
+        gl.uniform1f(uTime, elapsed);
+        gl.uniform2f(uMouse, mouseRef.current.x, mouseRef.current.y);
+        gl.uniform1f(uIntensity, currentIntensity);
+
+        gl.clearColor(0, 0, 0, 0);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        gl.drawArrays(gl.TRIANGLES, 0, 6);
+      }
+
+      animationId = requestAnimationFrame(render);
+    };
+
+    const startLoop = () => {
+      if (animationId === null && isVisibleRef.current) {
+        animationId = requestAnimationFrame(render);
+      }
+    };
+
+    const intersectionObserver = new IntersectionObserver(
+      ([entry]) => {
+        isVisibleRef.current = entry.isIntersecting;
+        if (entry.isIntersecting) {
+          startLoop();
+        } else if (animationId !== null) {
+          cancelAnimationFrame(animationId);
+          animationId = null;
+        }
+      },
+      { rootMargin: '100px' }
+    );
     intersectionObserver.observe(canvas);
 
     const handleMouseMove = (e: MouseEvent) => {
@@ -293,28 +345,10 @@ export const CardShaderCanvas: React.FC<CardShaderCanvasProps> = ({
       parentEl.addEventListener('mousemove', handleMouseMove, { passive: true });
     }
 
-    let animationId: number;
-    const startTime = performance.now();
-
-    const render = (now: number) => {
-      if (isVisibleRef.current) {
-        const elapsed = (now - startTime) * 0.001;
-        gl.uniform2f(uResolution, canvas.width, canvas.height);
-        gl.uniform1f(uTime, elapsed);
-        gl.uniform2f(uMouse, mouseRef.current.x, mouseRef.current.y);
-        gl.uniform1f(uIntensity, isHovered ? 1.2 : 1.0);
-
-        gl.clearColor(0, 0, 0, 0);
-        gl.clear(gl.COLOR_BUFFER_BIT);
-        gl.drawArrays(gl.TRIANGLES, 0, 6);
-      }
-      animationId = requestAnimationFrame(render);
-    };
-
-    animationId = requestAnimationFrame(render);
+    startLoop();
 
     return () => {
-      cancelAnimationFrame(animationId);
+      if (animationId !== null) cancelAnimationFrame(animationId);
       resizeObserver.disconnect();
       intersectionObserver.disconnect();
       if (parentEl) {
@@ -325,18 +359,14 @@ export const CardShaderCanvas: React.FC<CardShaderCanvasProps> = ({
       gl.deleteShader(fragShader);
       gl.deleteBuffer(positionBuffer);
     };
-  }, [cardId, isHovered, forcePurpleTheme]);
+  }, [cardId, forcePurpleTheme]);
 
   return (
     <canvas
       ref={canvasRef}
-      className={`absolute inset-0 w-full h-full pointer-events-none transition-all duration-700 ${
+      className={`absolute inset-0 w-full h-full pointer-events-none transition-transform duration-700 ${
         isHovered ? 'opacity-100 scale-[1.03]' : 'opacity-90'
       } ${className}`}
-      style={{ 
-        filter: 'blur(8px)', 
-        willChange: 'transform, opacity',
-      }}
     />
   );
 };

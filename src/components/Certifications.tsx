@@ -4,6 +4,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Award, Code2, Globe, Brain, X, ExternalLink, Maximize2, Sparkles } from 'lucide-react';
 import { CERTIFICATIONS } from '../data/portfolioData';
 import type { Certification } from '../data/portfolioData';
+import { useSmoothScroll } from './SmoothScrollProvider';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -24,12 +25,26 @@ const CertificateModal: React.FC<{
 }> = ({ cert, onClose }) => {
   const overlayRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
+  const { lenis } = useSmoothScroll();
+
+  const handleClose = useCallback(() => {
+    const tl = gsap.timeline({
+      onComplete: () => {
+        document.body.style.overflow = '';
+        lenis?.start();
+        onClose();
+      },
+    });
+    tl.to(cardRef.current, { opacity: 0, y: 30, scale: 0.96, duration: 0.25, ease: 'power2.in' });
+    tl.to(overlayRef.current, { opacity: 0, duration: 0.2, ease: 'power2.in' }, '-=0.1');
+  }, [onClose, lenis]);
 
   useEffect(() => {
     if (!cert) return;
 
-    // Lock body scroll
+    // Lock body scroll & Lenis
     document.body.style.overflow = 'hidden';
+    lenis?.stop();
 
     const tl = gsap.timeline();
     tl.fromTo(overlayRef.current, { opacity: 0 }, { opacity: 1, duration: 0.25, ease: 'power2.out' });
@@ -47,17 +62,10 @@ const CertificateModal: React.FC<{
 
     return () => {
       document.body.style.overflow = '';
+      lenis?.start();
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [cert]);
-
-  const handleClose = useCallback(() => {
-    const tl = gsap.timeline({
-      onComplete: onClose,
-    });
-    tl.to(cardRef.current, { opacity: 0, y: 30, scale: 0.96, duration: 0.25, ease: 'power2.in' });
-    tl.to(overlayRef.current, { opacity: 0, duration: 0.2, ease: 'power2.in' }, '-=0.1');
-  }, [onClose]);
+  }, [cert, handleClose, lenis]);
 
   if (!cert) return null;
 
@@ -305,7 +313,7 @@ export const Certifications: React.FC = () => {
       <section
         id="certifications"
         ref={sectionRef}
-        className="bg-bg py-16 md:py-24 relative z-10 border-t border-stroke/40 overflow-hidden"
+        className="bg-[#0a0a0f]/92 py-16 md:py-24 relative z-10 border-t border-stroke/40 overflow-hidden"
       >
         {/* Ambient background glow orbs */}
         <div className="absolute top-20 -left-40 w-96 h-96 rounded-full bg-blue-600/5 blur-[140px] pointer-events-none" />
@@ -320,14 +328,22 @@ export const Certifications: React.FC = () => {
             style={{ opacity: 0 }}
           >
             <div>
+              {/* Eyebrow */}
+              <div className="flex items-center gap-3 mb-4">
+                <div className="w-8 h-px bg-stroke" />
+                <span className="text-xs text-muted uppercase tracking-[0.3em] font-mono font-medium">
+                  05 // CREDENTIALS (<span ref={counterRef}>0</span>+)
+                </span>
+              </div>
+
               {/* Heading */}
               <h2 className="text-4xl md:text-5xl lg:text-6xl text-text-primary font-normal tracking-tight">
-                Earned <span className="font-semibold text-text-primary">credentials</span>
+                Earned <span className="font-heroSignature italic font-normal text-text-primary/95">credentials</span>
               </h2>
 
               {/* Subtext */}
               <p className="text-sm md:text-base text-muted max-w-md mt-3 font-normal">
-                Certifications & training programs across Web3, software development, and AI.
+                Certifications &amp; training programs across Web3, software development, and AI.
               </p>
             </div>
 
@@ -366,15 +382,21 @@ export const Certifications: React.FC = () => {
                 <div
                   key={cert.id}
                   ref={(el) => { cardsRef.current[index] = el; }}
+                  data-cursor="VIEW"
+                  onMouseEnter={(e) => handleCardEnter(e.currentTarget)}
+                  onMouseLeave={(e) => handleCardLeave(e.currentTarget)}
                   onClick={() => setSelectedCert(cert)}
-                  className="group relative flex flex-col sm:flex-row items-center gap-5 p-4 sm:p-5 rounded-2xl border border-white/10 bg-surface/30 hover:bg-surface/60 hover:border-white/20 transition-all duration-300 cursor-pointer"
+                  className="group relative flex flex-col sm:flex-row items-center gap-5 p-4 sm:p-5 rounded-2xl border border-white/10 bg-surface/30 hover:bg-surface/60 hover:border-[#89AACC]/30 transition-colors duration-300 cursor-pointer overflow-hidden"
                 >
-                  <img
-                    src={cert.certificateUrl}
-                    alt={cert.title}
-                    className="w-full sm:w-40 h-32 sm:h-28 object-cover rounded-xl transition-opacity duration-300 group-hover:opacity-90 shrink-0"
-                    loading="lazy"
-                  />
+                  <div className="card-glow absolute inset-0 opacity-0 pointer-events-none bg-gradient-to-tr from-[#89AACC]/10 via-transparent to-transparent" />
+                  <div className="w-full sm:w-40 h-32 sm:h-28 rounded-xl overflow-hidden shrink-0">
+                    <img
+                      src={cert.certificateUrl}
+                      alt={cert.title}
+                      className="cert-preview-img w-full h-full object-cover transition-opacity duration-300 group-hover:opacity-95"
+                      loading="lazy"
+                    />
+                  </div>
                   <div className="flex-1 min-w-0 w-full">
                     <div className="flex items-center justify-between gap-2 mb-1.5">
                       <span className="text-xs font-medium text-[#89AACC] uppercase tracking-wider flex items-center gap-1.5">

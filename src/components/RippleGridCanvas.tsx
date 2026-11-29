@@ -55,10 +55,18 @@ export const RippleGridCanvas: React.FC<RippleGridCanvasProps> = ({
     const ctx = canvas.getContext('2d', { alpha: isTransparent });
     if (!ctx) return;
 
-    let animationFrameId: number;
+    let animationFrameId: number | null = null;
     let width = 0;
     let height = 0;
     let dpr = 1;
+    let isIdleRendered = false;
+
+    const wakeLoop = () => {
+      isIdleRendered = false;
+      if (animationFrameId === null) {
+        animationFrameId = requestAnimationFrame(render);
+      }
+    };
 
     // 1. Menghitung dan menyimpan posisi grid dasar
     const calculateGrid = () => {
@@ -68,7 +76,7 @@ export const RippleGridCanvas: React.FC<RippleGridCanvasProps> = ({
       
       width = rect.width;
       height = rect.height;
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
 
       canvas.width = Math.floor(width * dpr);
       canvas.height = Math.floor(height * dpr);
@@ -100,6 +108,7 @@ export const RippleGridCanvas: React.FC<RippleGridCanvasProps> = ({
       }
 
       gridPointsRef.current = points;
+      isIdleRendered = false;
     };
 
     calculateGrid();
@@ -115,6 +124,7 @@ export const RippleGridCanvas: React.FC<RippleGridCanvasProps> = ({
         mouseRef.current.targetY = e.clientY - rect.top;
       }
       mouseRef.current.active = true;
+      wakeLoop();
     };
 
     const handleMouseLeave = () => {
@@ -132,11 +142,17 @@ export const RippleGridCanvas: React.FC<RippleGridCanvasProps> = ({
           mouseRef.current.targetY = e.touches[0].clientY - rect.top;
         }
         mouseRef.current.active = true;
+        wakeLoop();
       }
     };
 
     const handleTouchEnd = () => {
       mouseRef.current.active = false;
+    };
+
+    const handleResize = () => {
+      calculateGrid();
+      wakeLoop();
     };
 
     const targetEventElement = globalTracking ? window : parent;
@@ -147,11 +163,11 @@ export const RippleGridCanvas: React.FC<RippleGridCanvasProps> = ({
     targetEventElement.addEventListener('touchend', handleTouchEnd as EventListener, { passive: true });
     targetEventElement.addEventListener('touchcancel', handleTouchEnd as EventListener, { passive: true });
 
-    window.addEventListener('resize', calculateGrid, { passive: true });
+    window.addEventListener('resize', handleResize, { passive: true });
 
-    // 3. Render Loop (Subtle, elegant monochrome dots aligned with Hero)
-    const baseRadius = 1.3;
-    const maxRadius = 3.2;
+    // 3. Render Loop (Subtle, cohesive Ice-Blue / Silver dots aligned with Hero — pauses completely when idle)
+    const baseRadius = 1.25;
+    const maxRadius = 3.0;
     const waveFreq = 0.045;
     const radiusSq = radius * radius;
     const TWO_PI = Math.PI * 2;
@@ -161,13 +177,13 @@ export const RippleGridCanvas: React.FC<RippleGridCanvasProps> = ({
       const count = gridCountRef.current;
 
       if (!points || count === 0) {
-        animationFrameId = requestAnimationFrame(render);
+        animationFrameId = null;
         return;
       }
 
       const mouse = mouseRef.current;
       const targetIntensity = mouse.active ? 1 : 0;
-      mouse.intensity += (targetIntensity - mouse.intensity) * 0.06;
+      mouse.intensity += (targetIntensity - mouse.intensity) * 0.08;
 
       if (mouse.x < -1000) {
         mouse.x = mouse.targetX;
@@ -180,6 +196,15 @@ export const RippleGridCanvas: React.FC<RippleGridCanvasProps> = ({
       const mx = mouse.x;
       const my = mouse.y;
       const intensity = mouse.intensity;
+      const hasActiveRipple = intensity > 0.005;
+
+      // Completely halt RAF when idle after rendering static grid once
+      if (!hasActiveRipple && isIdleRendered) {
+        animationFrameId = null;
+        return;
+      }
+      isIdleRendered = !hasActiveRipple;
+
       const timePhase = timestamp * speed;
 
       // Background clear
@@ -190,14 +215,9 @@ export const RippleGridCanvas: React.FC<RippleGridCanvasProps> = ({
         ctx.fillRect(0, 0, width, height);
       }
 
-      // Reset shadow for batch drawing
-      ctx.shadowBlur = 0;
-
       // Optimasi gambar titik idle
       ctx.fillStyle = baseColor;
       ctx.beginPath();
-
-      const hasActiveRipple = intensity > 0.005;
 
       for (let i = 0; i < count; i++) {
         const pIdx = i * 2;
@@ -221,7 +241,7 @@ export const RippleGridCanvas: React.FC<RippleGridCanvasProps> = ({
       }
       ctx.fill();
 
-      // Render titik-titik ripple dengan warna monokrom abu-putih redup dan subtle
+      // Render titik-titik ripple dengan palet Ice-Blue / Silver (#89AACC -> #d2e8ff)
       if (hasActiveRipple) {
         for (let i = 0; i < count; i++) {
           const pIdx = i * 2;
@@ -254,22 +274,13 @@ export const RippleGridCanvas: React.FC<RippleGridCanvasProps> = ({
             // 2. Modulasi Ukuran Titik
             const dotSize = baseRadius + (maxRadius - baseRadius) * envelope * (0.3 + 0.7 * crestFactor);
 
-            // 3. Warna Pink Neon Bercahaya (Neon Pink #ff2d87 / rgba(255, 45, 135))
-            const alpha = Math.min(0.15 + 0.65 * envelope * (0.35 + 0.65 * crestFactor), 0.95).toFixed(3);
+            // 3. Warna Ice-Blue & Silver yang menyatu dengan tema Cosmic Vortex
+            const alpha = Math.min(0.2 + 0.7 * envelope * (0.35 + 0.65 * crestFactor), 0.92).toFixed(3);
 
-            // Glowing Neon Pink shadow untuk puncak gelombang
-            if (crestFactor > 0.6 && envelope > 0.3) {
-              ctx.shadowColor = `rgba(255, 45, 135, 0.85)`;
-              ctx.shadowBlur = Math.round(10 * envelope * crestFactor);
-            } else {
-              ctx.shadowBlur = 0;
-            }
-
-            // Gradasi warna titik: dari pink magenta lembut ke pink neon terang di puncak
             if (crestFactor > 0.7) {
-              ctx.fillStyle = `rgba(255, 90, 180, ${alpha})`;
+              ctx.fillStyle = `rgba(210, 232, 255, ${alpha})`;
             } else {
-              ctx.fillStyle = `rgba(255, 45, 135, ${alpha})`;
+              ctx.fillStyle = `rgba(137, 170, 204, ${alpha})`;
             }
 
             ctx.beginPath();
@@ -277,17 +288,17 @@ export const RippleGridCanvas: React.FC<RippleGridCanvasProps> = ({
             ctx.fill();
           }
         }
-        ctx.shadowBlur = 0; // reset
+        animationFrameId = requestAnimationFrame(render);
+      } else {
+        animationFrameId = null;
       }
-
-      animationFrameId = requestAnimationFrame(render);
     };
 
     animationFrameId = requestAnimationFrame(render);
 
     return () => {
-      cancelAnimationFrame(animationFrameId);
-      window.removeEventListener('resize', calculateGrid);
+      if (animationFrameId !== null) cancelAnimationFrame(animationFrameId);
+      window.removeEventListener('resize', handleResize);
       targetEventElement.removeEventListener('mousemove', handleMouseMove as EventListener);
       targetEventElement.removeEventListener('mouseleave', handleMouseLeave as EventListener);
       targetEventElement.removeEventListener('touchmove', handleTouchMove as EventListener);
